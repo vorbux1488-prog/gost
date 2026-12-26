@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Викторина: Известные люди России</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Звёздный квиз</h1>
+        <p>10 вопросов и фактов об известных российских персонах</p>
+    </header>
+
+    <div class="card">
+        <div id="quiz-box">
+            <div class="progress-bar-bg">
+                <div id="progress-fill"></div>
+            </div>
+            <div id="progress">Вопрос 1 из 10</div>
+            <h2 id="question-text">Текст вопроса</h2>
+            <div id="answers" class="answers-grid"></div>
+            <div id="fact-box" class="fact-box hidden"></div>
+            <button id="next-btn" class="hidden">Следующий вопрос</button>
+        </div>
+
+        <div id="result-box" class="hidden">
+            <h2>Викторина завершена!</h2>
+            <p id="score-text"></p>
+            <button id="restart-btn">Пройти заново (перемешать)</button>
+        </div>
+    </div>
+
+    <script>
+        const originalQuestions = [
+            {
+                question: "Какое настоящее имя у рэпера Басты?",
+                answers: ["Василий Вакуленко", "Алексей Долматов", "Денис Устименко", "Тимур Юнусов"],
+                correct: 0,
+                fact: "Баста — это Василий Вакуленко, родившийся в Ростове-на-Дону 20 апреля 1980 года."
+            },
+            {
+                question: "Как на самом деле зовут российского исполнителя Madk1d?",
+                answers: ["Даниил Смирнов", "Марк Серков", "Артём Морозов", "Максим Ковалёв"],
+                correct: 1,
+                fact: "Настоящее имя исполнителя Madk1d — Марк Робертович Серков."
+            },
+            {
+                question: "В каком сибирском городе родился Madk1d?",
+                answers: ["Омск", "Новосибирск", "Томск", "Красноярск"],
+                correct: 2,
+                fact: "Марк Серков (Madk1d) родился и вырос в Томске."
+            },
+            {
+                question: "Какой из этих проектов НЕ является альтер-эго Басты?",
+                answers: ["Ноггано", "N1NT3ND0", "Gorilla Zippo", "Kizaru"],
+                correct: 3,
+                fact: "Ноггано, N1NT3ND0 и электронный проект Gorilla Zippo созданы Бастой, а Kizaru — другой артист."
+            },
+            {
+                question: "Как называется творческое объединение и лейбл, сооснователем которого является Баста?",
+                answers: ["Black Star", "Gazgolder", "Booking Machine", "Hajime"],
+                correct: 1,
+                fact: "Творческое объединение Gazgolder было основано в Москве в 2005 году."
+            },
+            {
+                question: "Из какого города родом участник дуэта Miyagi & Эндшпиль — Азамат Кудзаев (Miyagi)?",
+                answers: ["Махачкала", "Владикавказ", "Нальчик", "Грозный"],
+                correct: 1,
+                fact: "Азамат Кудзаев родился во Владикавказе в семье хирургов и сам окончил медицинскую академию."
+            },
+            {
+                question: "Какой известный мессенджер и социальную сеть создал петербуржец Павел Дуров?",
+                answers: ["WhatsApp и Одноклассники", "Telegram и ВКонтакте", "Viber и Мой Мир", "Discord и ЖЖ"],
+                correct: 1,
+                fact: "Павел Дуров создал ВКонтакте в 2006 году, а Telegram — в 2013 году."
+            },
+            {
+                question: "Под каким псевдонимом выступает новосибирский музыкант Алексей Узенюк?",
+                answers: ["Feduk", "Элджей", "Pharaoh", "Lizer"],
+                correct: 1,
+                fact: "Алексей Узенюк прославился под псевдонимом Элджей."
+            },
+            {
+                question: "Какой рекорд в НХЛ побил российский хоккеист Александр Овечкин?",
+                answers: ["По количеству голевых передач", "По количеству заброшенных шайб в регулярных чемпионатах", "По количеству штрафных минут", "По числу матчей вратарей"],
+                correct: 1,
+                fact: "Александр Овечкин превзошёл рекорд Уэйна Гретцки по голам в регулярных чемпионатах НХЛ."
+            },
+            {
+                question: "Какой известный российский боец UFC завершил карьеру без единого поражения (29–0)?",
+                answers: ["Фёдор Емельяненко", "Хабиб Нурмагомедов", "Пётр Ян", "Ислам Махачев"],
+                correct: 1,
+                fact: "Хабиб Нурмагомедов из Дагестана завершил карьеру в ММА с рекордом 29 побед и 0 поражений."
+            }
+        ];
+
+        let questions = [];
+        let currentQuestion = 0;
+        let score = 0;
+
+        const progressEl = document.getElementById("progress");
+        const progressFill = document.getElementById("progress-fill");
+        const questionEl = document.getElementById("question-text");
+        const answersEl = document.getElementById("answers");
+        const factBox = document.getElementById("fact-box");
+        const nextBtn = document.getElementById("next-btn");
+        const quizBox = document.getElementById("quiz-box");
+        const resultBox = document.getElementById("result-box");
+        const scoreText = document.getElementById("score-text");
+        const restartBtn = document.getElementById("restart-btn");
+
+        function shuffleArray(array) {
+            const copy = [...array];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startQuiz() {
+            questions = shuffleArray(originalQuestions);
+            currentQuestion = 0;
+            score = 0;
+            resultBox.classList.add("hidden");
+            quizBox.classList.remove("hidden");
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            nextBtn.classList.add("hidden");
+            factBox.classList.add("hidden");
+            answersEl.innerHTML = "";
+            
+            const q = questions[currentQuestion];
+            progressEl.textContent = `Вопрос ${currentQuestion + 1} из ${questions.length}`;
+            progressFill.style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            questionEl.textContent = q.question;
+
+            q.answers.forEach((answer, index) => {
+                const btn = document.createElement("button");
+                btn.textContent = answer;
+                btn.classList.add("answer-btn");
+                btn.onclick = () => selectAnswer(index, btn);
+                answersEl.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selectedIndex, selectedBtn) {
+            const q = questions[currentQuestion];
+            const buttons = answersEl.querySelectorAll(".answer-btn");
+
+            buttons.forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === q.correct) {
+                selectedBtn.classList.add("correct");
+                score++;
+            } else {
+                selectedBtn.classList.add("wrong");
+                buttons[q.correct].classList.add("correct");
+            }
+
+            factBox.textContent = `Факт: ${q.fact}`;
+            factBox.classList.remove("hidden");
+            nextBtn.classList.remove("hidden");
+        }
+
+        nextBtn.onclick = () => {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        };
+
+        function showResult() {
+            quizBox.classList.add("hidden");
+            resultBox.classList.remove("hidden");
+            scoreText.textContent = `Ваш результат: ${score} из ${questions.length} правильных ответов.`;
+        }
+
+        restartBtn.onclick = startQuiz;
+
+        startQuiz();
+    </script>
+</body>
+</html>
